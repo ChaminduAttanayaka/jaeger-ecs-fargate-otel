@@ -82,5 +82,5 @@ aws ecs describe-services --cluster "$CLUSTER" --services jaeger \
 aws logs tail /ecs/jaeger --since 10m | grep -i -E "ready|error|address already"
 
 # Services Jaeger knows about
-curl -s https://jaeger.example.internal/api/services | jq .
+curl -s https://jaeger.example.internal/api/v3/services | jq .
 ```

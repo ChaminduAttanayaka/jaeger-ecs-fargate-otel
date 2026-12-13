@@ -16,7 +16,9 @@ cleanup() {
   docker logs jaeger-e2e > "$ROOT/jaeger-e2e.log" 2>&1 || true
   docker logs collector-e2e > "$ROOT/collector-e2e.log" 2>&1 || true
   docker rm -f collector-e2e jaeger-e2e >/dev/null 2>&1 || true
-  rm -rf "$DATA_DIR"
+  # Badger files are owned by the container user (10001)
+  docker run --rm -v "$DATA_DIR:/d" alpine:3.20 sh -c "rm -rf /d/*" >/dev/null 2>&1 || true
+  rm -rf "$DATA_DIR" 2>/dev/null || true
 }
 trap cleanup EXIT
 
@@ -58,7 +60,7 @@ send billing-mi
 echo "== Check the services Jaeger reports"
 services=""
 for _ in $(seq 1 30); do
-  services="$(curl -fsS http://localhost:16686/api/services | jq -r '.data[]?' | sort | tr '\n' ' ')"
+  services="$(curl -fsS http://localhost:16686/api/v3/services | jq -r '.services[]?' | sort | tr '\n' ' ')"
   [[ "$services" == *orders-mi* && "$services" == *billing-mi* ]] && break
   sleep 2
 done

@@ -90,7 +90,7 @@ OTLP_TARGET_GROUP_ARN=arn:aws:elasticloadbalancing:... \
 
 ```bash
 aws logs tail /ecs/jaeger --since 10m | grep -i -E "ready|error|address already"
-curl -s https://jaeger.example.internal/api/services | jq .
+curl -s https://jaeger.example.internal/api/v3/services | jq .
 ```
 
 Both containers should report "Everything is ready". Then configure the MI deployments ([wso2-mi.md](wso2-mi.md)).
