@@ -1,0 +1,19 @@
+# Mount the patched key-mappings.json over the one in the MI image.
+# Create the ConfigMap from your patched file first:
+#   kubectl -n wso2 create configmap wso2mi-key-mappings \
+#     --from-file=key-mappings.json=./key-mappings.json --dry-run=client -o yaml | kubectl apply -f -
+#
+# Then add this to the MI Deployment's pod spec (container and volumes sections):
+spec:
+  template:
+    spec:
+      containers:
+        - name: wso2mi
+          volumeMounts:
+            - name: mi-key-mappings
+              mountPath: /home/wso2carbon/wso2mi-4.2.0/repository/resources/conf/key-mappings.json
+              subPath: key-mappings.json
+      volumes:
+        - name: mi-key-mappings
+          configMap:
+            name: wso2mi-key-mappings

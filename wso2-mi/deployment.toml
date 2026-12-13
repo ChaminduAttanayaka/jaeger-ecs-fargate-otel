@@ -1,0 +1,23 @@
+# WSO2 Micro Integrator 4.2.0: OpenTelemetry tracing to Jaeger through the collector sidecar.
+# Merge these sections into the deployment.toml you build into the MI image.
+# Keep a single [mediation] section.
+
+[mediation]
+flow.statistics.capture_all = true
+# Payloads and mediation properties make every span much larger. Keep them off
+# unless you are debugging one flow.
+stat.tracer.collect_payloads = false
+stat.tracer.collect_mediation_properties = false
+
+[opentelemetry]
+enable = true
+logs = true
+type = "otlp"
+url = "http://jaeger-otlp.example.internal:4317"
+
+# Required: MI does not start the tracer without at least one properties block.
+# The collector turns this header into the service name shown in Jaeger,
+# so give every MI deployment its own value.
+[[opentelemetry.properties]]
+name = "x-client"
+value = "orders-mi"

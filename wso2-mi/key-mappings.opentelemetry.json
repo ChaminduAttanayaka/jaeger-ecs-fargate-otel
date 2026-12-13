@@ -1,0 +1,5 @@
+{
+  "opentelemetry.enable": "synapse_properties.'opentelemetry.enable'",
+  "opentelemetry.logs": "synapse_properties.'opentelemetry.logs'",
+  "opentelemetry.url": "synapse_properties.'opentelemetry.url'"
+}
