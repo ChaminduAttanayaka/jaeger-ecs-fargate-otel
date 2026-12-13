@@ -45,7 +45,7 @@ flowchart LR
 ```text
 .
 ├── jaeger/                  Dockerfile and Jaeger v2 config.yaml
-├── otel-collector/          Collector config (passed to ECS through OTEL_CONFIG)
+├── otel-collector/          Collector config (passed to ECS through OTEL_CONFIG) and an optional Dockerfile
 ├── ecs/
 │   ├── task-definition.template.json
 │   ├── efs-access-point.json
