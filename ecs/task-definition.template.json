@@ -1,0 +1,69 @@
+{
+  "family": "jaeger",
+  "requiresCompatibilities": ["FARGATE"],
+  "networkMode": "awsvpc",
+  "cpu": "1024",
+  "memory": "2048",
+  "runtimePlatform": {
+    "cpuArchitecture": "X86_64",
+    "operatingSystemFamily": "LINUX"
+  },
+  "executionRoleArn": "arn:aws:iam::${ACCOUNT_ID}:role/${EXECUTION_ROLE_NAME}",
+  "taskRoleArn": "arn:aws:iam::${ACCOUNT_ID}:role/${TASK_ROLE_NAME}",
+  "volumes": [
+    {
+      "name": "jaeger-data",
+      "efsVolumeConfiguration": {
+        "fileSystemId": "${EFS_FILE_SYSTEM_ID}",
+        "transitEncryption": "ENABLED",
+        "authorizationConfig": {
+          "accessPointId": "${EFS_ACCESS_POINT_ID}",
+          "iam": "ENABLED"
+        }
+      }
+    }
+  ],
+  "containerDefinitions": [
+    {
+      "name": "jaeger",
+      "image": "${JAEGER_IMAGE}",
+      "essential": true,
+      "stopTimeout": 120,
+      "portMappings": [
+        { "containerPort": 16686, "protocol": "tcp", "name": "ui" },
+        { "containerPort": 4317, "protocol": "tcp", "name": "otlp-grpc" },
+        { "containerPort": 4318, "protocol": "tcp", "name": "otlp-http" },
+        { "containerPort": 13133, "protocol": "tcp", "name": "health" }
+      ],
+      "mountPoints": [
+        { "sourceVolume": "jaeger-data", "containerPath": "/badger/data" }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "${LOG_GROUP}",
+          "awslogs-region": "${AWS_REGION}",
+          "awslogs-stream-prefix": "jaeger"
+        }
+      }
+    },
+    {
+      "name": "otel-collector",
+      "image": "${COLLECTOR_IMAGE}",
+      "essential": true,
+      "memoryReservation": 256,
+      "command": ["--config=env:OTEL_CONFIG"],
+      "environment": [
+        { "name": "OTEL_CONFIG", "value": "__OTEL_CONFIG__" }
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "${LOG_GROUP}",
+          "awslogs-region": "${AWS_REGION}",
+          "awslogs-stream-prefix": "otel"
+        }
+      }
+    }
+  ]
+}
