@@ -36,6 +36,10 @@ jobs:
         run: |
           docker run --rm -v "$PWD/otel-collector/config.yaml:/cfg.yaml:ro" \
             otel/opentelemetry-collector-contrib:0.167.0 validate --config=/cfg.yaml
+      - name: Build the optional collector image and validate its baked-in config
+        run: |
+          docker build -t collector-ci otel-collector/
+          docker run --rm collector-ci validate --config=/etc/otelcol-contrib/config.yaml
 
   end-to-end:
     runs-on: ubuntu-latest
