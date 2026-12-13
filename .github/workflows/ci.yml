@@ -1,0 +1,50 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: yamllint
+        run: pip install --quiet yamllint && yamllint .
+      - name: ShellCheck
+        run: shellcheck -S warning scripts/*.sh tests/*.sh
+      - name: JSON syntax
+        run: find . -name '*.json' -not -path './.git/*' -print0 | xargs -0 -n1 jq empty
+      - name: Render the task definition
+        run: |
+          ACCOUNT_ID=123456789012 AWS_REGION=ap-southeast-1 \
+          EFS_FILE_SYSTEM_ID=fs-0123456789abcdef0 EFS_ACCESS_POINT_ID=fsap-0123456789abcdef0 \
+          JAEGER_IMAGE=example/jaeger:ci COLLECTOR_IMAGE=example/collector:ci \
+          ./scripts/render-task-definition.sh
+          jq -e '.containerDefinitions | length == 2' build/task-definition.json
+          jq -e '.containerDefinitions[1].environment[0].value | contains("from_context: x-client")' build/task-definition.json
+
+  validate-collector:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: otelcol validate
+        run: |
+          docker run --rm -v "$PWD/otel-collector/config.yaml:/cfg.yaml:ro" \
+            otel/opentelemetry-collector-contrib:0.167.0 validate --config=/cfg.yaml
+
+  end-to-end:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Jaeger + collector sidecar, traces with x-client headers
+        run: ./tests/e2e.sh
+      - name: Container logs
+        if: always()
+        run: |
+          echo "--- jaeger"; cat jaeger-e2e.log || true
+          echo "--- collector"; cat collector-e2e.log || true
