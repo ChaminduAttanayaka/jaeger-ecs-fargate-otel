@@ -1,0 +1,33 @@
+# OpenTelemetry Collector (contrib) sidecar.
+# Receives OTLP gRPC on 4317, sets service.name from the x-client request header,
+# and forwards to Jaeger on 127.0.0.1:14317 in the same task.
+# In ECS this file is passed through the OTEL_CONFIG environment variable
+# (see ecs/task-definition.template.json and scripts/render-task-definition.sh).
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+        include_metadata: true
+processors:
+  resource/service-name:
+    attributes:
+      - key: service.name
+        from_context: x-client
+        action: upsert
+  batch: {}
+exporters:
+  otlp/jaeger:
+    endpoint: 127.0.0.1:14317
+    tls:
+      insecure: true
+service:
+  telemetry:
+    metrics:
+      # Jaeger already uses 127.0.0.1:8888 for its own metrics in this task.
+      level: none
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [resource/service-name, batch]
+      exporters: [otlp/jaeger]
